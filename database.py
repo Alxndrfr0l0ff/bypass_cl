@@ -96,6 +96,7 @@ class DebtCache(Base):
     inn           = Column(String(20), primary_key=True)
     total_debt    = Column(Float, default=0.0)
     property_debt = Column(Float, default=0.0)
+    rent_debt     = Column(Float, default=0.0)
     esv_debt      = Column(Float, default=0.0)
     updated_at    = Column(DateTime)
 
@@ -156,6 +157,7 @@ def get_debt_data(inns: list) -> dict:
         with engine.connect() as conn:
             r1 = conn.execute(text(f"SELECT tin, SUM(s_borg_t) FROM borg_ev_day_tm WHERE tin IN ({placeholders}) GROUP BY tin")).fetchall()
             r2 = conn.execute(text(f"SELECT tin, SUM(s_borg_t) FROM borg_ev_day_tm WHERE tin IN ({placeholders}) AND shot IN ({codes_str}) GROUP BY tin")).fetchall()
+            r_rent = conn.execute(text(f"SELECT tin, SUM(s_borg_t) FROM borg_ev_day_tm WHERE tin IN ({placeholders}) AND shot='18010900' GROUP BY tin")).fetchall()
             # Борг ЄСВ (vb=70)
             r3 = conn.execute(text(f"SELECT tin, SUM(s_borg_t) FROM borg_ev_day_esv WHERE tin IN ({placeholders}) AND rdata=(SELECT MAX(rdata) FROM borg_ev_day_esv) AND vb=70 GROUP BY tin")).fetchall()
 
@@ -164,12 +166,14 @@ def get_debt_data(inns: list) -> dict:
             r4 = conn.execute(text(f"SELECT tin, SUM(s_borg_t) FROM borg_ev_day_tm WHERE tin IN ({placeholders}) AND shot IN ({esv_sanct_codes}) GROUP BY tin")).fetchall()
         total = {str(r[0]): float(r[1] or 0) for r in r1}
         prop  = {str(r[0]): float(r[1] or 0) for r in r2}
+        rent  = {str(r[0]): float(r[1] or 0) for r in r_rent}
         esv   = {str(r[0]): float(r[1] or 0) for r in r3}
         result = {}
         for inn in set(total) | set(prop) | set(esv):
             result[inn] = {
                 "total":    total.get(inn, 0),
                 "property": prop.get(inn, 0),
+                "rent":     rent.get(inn, 0),
                 "esv":      esv.get(inn, 0),
             }
         return result
@@ -225,7 +229,7 @@ def get_debt_data_cached(inns: list, db_session) -> dict:
     if not inns:
         return {}
     rows = db_session.query(DebtCache).filter(DebtCache.inn.in_(inns)).all()
-    return {r.inn: {'total': r.total_debt or 0, 'property': r.property_debt or 0, 'esv': r.esv_debt or 0} for r in rows}
+    return {r.inn: {'total': r.total_debt or 0, 'property': r.property_debt or 0, 'rent': r.rent_debt or 0, 'esv': r.esv_debt or 0} for r in rows}
 
 def refresh_debt_cache(db_session) -> int:
     """Оновлює кеш боргу з Oracle для всіх платників."""
@@ -243,6 +247,7 @@ def refresh_debt_cache(db_session) -> int:
             db_session.add(cache)
         cache.total_debt    = d.get('total', 0)
         cache.property_debt = d.get('property', 0)
+        cache.rent_debt     = d.get('rent', 0)
         cache.esv_debt      = d.get('esv', 0)
         cache.updated_at    = datetime.now()
         count += 1

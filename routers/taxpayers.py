@@ -167,8 +167,23 @@ def list_taxpayers(
         st = statuses.get(inn)
         debt_data = debts.get(inn, {})
         # ESV rows
+        # Підрозділи погашення боргу — ПП
+        DEBT_KEYWORDS = ("погашення боргу", "погашення заборгованості")
+        debt_pp_rows   = [r for r in pp_rows if r.subdivision and
+                          any(k in r.subdivision.lower() for k in DEBT_KEYWORDS)]
+        debt_pp_total  = len(debt_pp_rows)
+        debt_pp_signed = sum(1 for r in debt_pp_rows
+            if r.sign_date and str(r.sign_date).strip() not in ("", "None", "\xa0"))
+
         esv_rows_inn = db.query(TaxpayerESV).filter(TaxpayerESV.inn == inn).all()
         esv_signed = sum(1 for r in esv_rows_inn
+            if r.sign_date and str(r.sign_date).strip() not in ("", "None", "\xa0"))
+
+        # Підрозділи погашення боргу — ЄСВ
+        debt_esv_rows   = [r for r in esv_rows_inn if r.subdivision and
+                           any(k in r.subdivision.lower() for k in DEBT_KEYWORDS)]
+        debt_esv_total  = len(debt_esv_rows)
+        debt_esv_signed = sum(1 for r in debt_esv_rows
             if r.sign_date and str(r.sign_date).strip() not in ("", "None", "\xa0"))
         results.append({
             "inn":            inn,
@@ -176,13 +191,18 @@ def list_taxpayers(
             "address":        st.address    if st else "",
             "department":     st.department if st else "",
             "protocol":       st.protocol_number if st else "",
-            "pp_count":       len(pp_rows),
-            "pp_signed":      pp_signed,
-            "esv_count":      len(esv_rows_inn),
-            "esv_signed":     esv_signed,
+            "pp_count":        len(pp_rows),
+            "pp_signed":       pp_signed,
+            "debt_pp_total":   debt_pp_total,
+            "debt_pp_signed":  debt_pp_signed,
+            "esv_count":       len(esv_rows_inn),
+            "esv_signed":      esv_signed,
+            "debt_esv_total":  debt_esv_total,
+            "debt_esv_signed": debt_esv_signed,
             "has_objection":  has_obj,
             "debt":           debt_data.get("total", 0),
             "property_debt":  debt_data.get("property", 0),
+            "rent_debt":      debt_data.get("rent", 0),
             "esv_debt":       debt_data.get("esv", 0),
             "esv_sanctions":  esv_sanctions_cache.get(inn),
             "priority":       st.priority if st else 2,
@@ -269,6 +289,7 @@ def get_taxpayer(inn: str, with_sanctions: bool = Query(False),
         "status":      row_dict(st) if st else {},
         "debt":          debt_map.get(inn, {}).get("total", 0),
         "property_debt": debt_map.get(inn, {}).get("property", 0),
+        "rent_debt":     debt_map.get(inn, {}).get("rent", 0),
         "esv_debt":      debt_map.get(inn, {}).get("esv", 0),
         "esv_sanctions": debt_map.get(inn, {}).get("esv_sanct", 0),
         "pp_rows":     [row_dict(r) for r in pp],

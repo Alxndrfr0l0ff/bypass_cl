@@ -316,7 +316,7 @@ textarea.input{resize:vertical;min-height:55px}
             <template x-if="!listLoading && listItems.length===0"><div class="empty"><p>Даних не знайдено.</p></div></template>
             <template x-if="!listLoading && listItems.length>0">
               <table>
-                <thead><tr><th>ІПН</th><th>ПІБ / Назва</th><th>Адреса</th><th>Відділ</th><th>ПП</th><th>ЄСВ</th><th>Запереч.</th><th>Борг заг.</th><th>Майнові</th><th>Борг ЄСВ</th><th>Ш/С ЄСВ</th><th>Санкції ПП</th><th>Протокол</th><th>Пріоритет</th><th>Статус</th></tr></thead>
+                <thead><tr><th>ІПН</th><th>ПІБ / Назва</th><th>Адреса</th><th>Відділ</th><th>ПП</th><th>ЄСВ</th><th>Запереч.</th><th>Борг заг.</th><th>Майнові</th><th>в т.ч. оренда</th><th>Борг ЄСВ</th><th>Ш/С ЄСВ</th><th>Санкції ПП</th><th>Протокол</th><th>Пріоритет</th><th>Статус</th></tr></thead>
                 <tbody>
                   <template x-for="item in listItems" :key="item.inn">
                     <tr @click="openDetail(item.inn)" :style="!item.has_data?'background:rgba(245,197,24,0.04);border-left:2px solid var(--yellow)':''">
@@ -328,11 +328,30 @@ textarea.input{resize:vertical;min-height:55px}
                           <option value="">—</option><option>13-03</option><option>13-05</option><option>13-06</option><option>13-07</option><option>13-08</option>
                         </select>
                       </td>
-                      <td><span :style="`color:${item.pp_signed===item.pp_count&&item.pp_count>0?'var(--green)':'var(--yellow)'}`" x-text="`${item.pp_signed}/${item.pp_count}`" title="ПП підписано"></span></td>
-                      <td><span :style="`color:${item.esv_signed===item.esv_count&&item.esv_count>0?'var(--green)':'var(--yellow)'}`" x-text="`${item.esv_signed}/${item.esv_count}`" title="ЄСВ підписано"></span></td>
+                      <td>
+                        <span :style="`color:${item.pp_signed===item.pp_count&&item.pp_count>0?'var(--green)':'var(--yellow)'}`"
+                              x-text="`${item.pp_signed}/${item.pp_count}`" title="ПП підписано"></span>
+                        <template x-if="item.debt_pp_total > 0">
+                          <span :style="`color:${item.debt_pp_signed===item.debt_pp_total?'var(--green)':'var(--red)'}`"
+                                :title="`Погашення боргу (ПП): ${item.debt_pp_signed}/${item.debt_pp_total}`"
+                                x-text="`\u00a0(${item.debt_pp_signed}/${item.debt_pp_total})`"
+                                style="font-size:0.82em;opacity:0.9"></span>
+                        </template>
+                      </td>
+                      <td>
+                        <span :style="`color:${item.esv_signed===item.esv_count&&item.esv_count>0?'var(--green)':'var(--yellow)'}`"
+                              x-text="`${item.esv_signed}/${item.esv_count}`" title="ЄСВ підписано"></span>
+                        <template x-if="item.debt_esv_total > 0">
+                          <span :style="`color:${item.debt_esv_signed===item.debt_esv_total?'var(--green)':'var(--red)'}`"
+                                :title="`Погашення боргу (ЄСВ): ${item.debt_esv_signed}/${item.debt_esv_total}`"
+                                x-text="`\u00a0(${item.debt_esv_signed}/${item.debt_esv_total})`"
+                                style="font-size:0.82em;opacity:0.9"></span>
+                        </template>
+                      </td>
                       <td><template x-if="item.has_objection"><span class="badge badge-obj">⚠ є</span></template></td>
                       <td><span class="debt-value" :class="item.debt>0?'debt-pos':'debt-zero'" x-text="item.debt>0?formatMoney(item.debt):'—'"></span></td>
                       <td><span class="debt-value" :class="item.property_debt>0?'debt-pos':'debt-zero'" x-text="item.property_debt>0?formatMoney(item.property_debt):'—'"></span></td>
+                      <td><span class="debt-value" :class="item.rent_debt>0?'debt-pos':'debt-zero'" x-text="item.rent_debt>0?formatMoney(item.rent_debt):'—'" style="font-size:0.9em;opacity:0.85"></span></td>
                       <td><span class="debt-value" :class="item.esv_debt>0?'debt-pos':'debt-zero'" x-text="item.esv_debt>0?formatMoney(item.esv_debt):'—'"></span></td>
                       <td><span class="debt-value" :class="item.esv_sanctions>0?'debt-pos':'debt-zero'" x-text="item.esv_sanctions>0?formatMoney(item.esv_sanctions):'—'"></span></td>
                       <td><span x-show="item.sanctions_sum>0" class="debt-pos" style="font-family:var(--mono);font-size:12px" x-text="formatMoney(item.sanctions_sum)"></span><span x-show="item.sanctions_sum===0" style="color:var(--text2);font-size:12px">0</span><span x-show="item.sanctions_sum===null||item.sanctions_sum===undefined" style="color:var(--text2);font-size:11px">—</span></td>
@@ -501,6 +520,7 @@ textarea.input{resize:vertical;min-height:55px}
       <div class="detail-meta">
         <div class="detail-field"><label>Борг загальний</label><span :class="detail?.debt>0?'debt-pos':''" x-text="detail?.debt>0?formatMoney(detail.debt)+' грн':'0 грн'"></span></div>
         <div class="detail-field"><label>Майнові + МПЗ</label><span :class="detail?.property_debt>0?'debt-pos':''" x-text="detail?.property_debt>0?formatMoney(detail.property_debt)+' грн':'0 грн'"></span></div>
+        <div class="detail-field"><label>в т.ч. оренда</label><span :class="detail?.rent_debt>0?'debt-pos':''" x-text="detail?.rent_debt>0?formatMoney(detail.rent_debt)+' грн':'0 грн'"></span></div>
         <div class="detail-field"><label>Борг ЄСВ</label><span :class="detail?.esv_debt>0?'debt-pos':''" x-text="detail?.esv_debt>0?formatMoney(detail.esv_debt)+' грн':'0 грн'"></span></div>
         <div class="detail-field"><label>Ш/С по ЄСВ</label><span :class="detail?.esv_sanctions>0?'debt-pos':''" x-text="detail?.esv_sanctions>0?formatMoney(detail.esv_sanctions)+' грн':'0 грн'"></span></div>
         <div class="detail-field"><label>Санкції</label>

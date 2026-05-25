@@ -13,8 +13,21 @@ def _is_signed(sign_date):
 def _has_obj(objection):
     return objection and str(objection).strip() not in ("", "None", "\xa0")
 
-def _obj_cleared(obj, obj_date_to):
-    return _has_obj(obj) and _is_signed(obj_date_to)
+def _is_active_obj(row):
+    """Активне заперечення: є текст + дата надання + відсутня дата зняття."""
+    return (
+        _has_obj(row.objection)
+        and _is_signed(row.obj_date_from)
+        and not _is_signed(row.obj_date_to)
+    )
+
+def _obj_cleared(row):
+    """Заперечення знято: є дата зняття І є дата підпису."""
+    return (
+        _has_obj(row.objection)
+        and _is_signed(row.obj_date_to)
+        and _is_signed(row.sign_date)
+    )
 
 @router.get("")
 def get_stats(protocol: str = Query(""), department: str = Query(""), db: Session = Depends(get_db_session)):
@@ -62,16 +75,17 @@ def get_stats(protocol: str = Query(""), department: str = Query(""), db: Sessio
             fully_signed_inns.add(inn)
 
         for r in rows:
-            if _has_obj(r.objection) and not _is_signed(r.obj_date_to):
+            if _is_active_obj(r):
                 active_obj_inns.add(inn)
-                if r.obj_date_from:
-                    try:
-                        d = datetime.strptime(str(r.obj_date_from).strip(), "%d.%m.%Y")
-                        if d < one_year_ago:
-                            old_active_obj_inns.add(inn)
-                    except Exception:
-                        pass
-            if _obj_cleared(r.objection, r.obj_date_to) and not _is_signed(r.sign_date):
+                try:
+                    d = datetime.strptime(str(r.obj_date_from).strip(), "%d.%m.%Y")
+                    if d < one_year_ago:
+                        old_active_obj_inns.add(inn)
+                except Exception:
+                    pass
+            # Знято, але ще не підписано (є дата зняття, але немає sign_date)
+            if (_has_obj(r.objection) and _is_signed(r.obj_date_to)
+                    and not _is_signed(r.sign_date)):
                 obj_cleared_inns.add(inn)
 
     # ── Борг і санкції з кешу ────────────────────────────────────────────────
