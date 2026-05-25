@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+oracledb
+pandas
+openpyxl
+python-multipart
+python-dotenv

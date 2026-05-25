@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Обхідні листи ПП</title>
+<style>
+/* системні шрифти */
+:root{--bg:#0f1117;--bg2:#181c27;--bg3:#1e2333;--border:#2a3050;--text:#c8d0e8;--text2:#7a87a8;--accent:#4f8ef7;--green:#3ecf8e;--yellow:#f5c518;--red:#e05252;--orange:#f09030;--purple:#a78bfa;--mono:'Consolas','Courier New',monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100vh}
+.layout{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:224px;min-width:224px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.sidebar-logo{padding:20px 16px 14px;border-bottom:1px solid var(--border)}
+.sidebar-logo h1{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--accent);letter-spacing:.06em;line-height:1.5}
+.sidebar-logo p{font-size:11px;color:var(--text2);margin-top:3px}
+.nav{padding:10px 8px;flex:1}
+.nav-section{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);padding:8px 12px 4px;margin-top:4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:6px;cursor:pointer;color:var(--text2);font-size:13px;transition:all .15s;margin-bottom:1px}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:rgba(79,142,247,.12);color:var(--accent)}
+.nav-item svg{width:15px;height:15px;flex-shrink:0}
+.topbar{padding:14px 24px;border-bottom:1px solid var(--border);background:var(--bg2);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.topbar h2{font-size:15px;font-weight:600}
+.topbar-right{display:flex;gap:8px;align-items:center}
+.btn{padding:6px 13px;border-radius:6px;border:none;cursor:pointer;font-size:13px;font-family:var(--sans);font-weight:500;transition:all .15s;display:inline-flex;align-items:center;gap:5px}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:#6ba3f9}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}.btn-ghost:hover{background:var(--bg3);color:var(--text)}
+.btn-success{background:rgba(62,207,142,.15);color:var(--green);border:1px solid rgba(62,207,142,.3)}.btn-success:hover{background:rgba(62,207,142,.25)}
+.btn-danger{background:rgba(224,82,82,.12);color:var(--red);border:1px solid rgba(224,82,82,.25)}.btn-danger:hover{background:rgba(224,82,82,.2)}
+.btn-sm{padding:4px 9px;font-size:12px}
+.content{padding:20px 24px;flex:1}
+.cards-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.card-label{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px}
+.card-value{font-family:var(--mono);font-size:26px;font-weight:600;line-height:1}
+.card-value.accent{color:var(--accent)}.card-value.green{color:var(--green)}.card-value.red{color:var(--red)}.card-value.yellow{color:var(--yellow)}
+.card-sub{font-size:11px;color:var(--text2);margin-top:4px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.input{background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:6px 11px;border-radius:6px;font-size:13px;font-family:var(--sans);outline:none;transition:border .15s}
+.input:focus{border-color:var(--accent)}
+.input-search{width:240px}
+select.input{cursor:pointer}
+.table-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead th{padding:9px 13px;text-align:left;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);background:var(--bg3);border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--bg3)}
+td{padding:9px 13px;font-size:13px;vertical-align:middle}
+.td-inn{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.td-trunc{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.badge-high{background:rgba(224,82,82,.15);color:var(--red)}
+.badge-mid{background:rgba(245,197,24,.12);color:var(--yellow)}
+.badge-low{background:rgba(62,207,142,.12);color:var(--green)}
+.badge-new{background:rgba(79,142,247,.12);color:var(--accent)}
+.badge-work{background:rgba(240,144,48,.15);color:var(--orange)}
+.badge-done{background:rgba(62,207,142,.12);color:var(--green)}
+.badge-block{background:rgba(224,82,82,.15);color:var(--red)}
+.badge-obj{background:rgba(224,82,82,.15);color:var(--red)}
+.badge-dept{background:rgba(167,139,250,.12);color:var(--purple)}
+.debt-pos{color:var(--red);font-family:var(--mono);font-size:12px}
+.debt-zero{color:var(--text2);font-family:var(--mono);font-size:12px}
+.pagination{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-top:12px}
+.page-info{font-size:12px;color:var(--text2)}
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;display:flex;align-items:center;justify-content:center}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:12px;width:860px;max-width:96vw;max-height:92vh;display:flex;flex-direction:column}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.modal-title{display:flex;flex-direction:column;gap:3px}
+.modal-body{padding:18px 20px;overflow-y:auto;flex:1}
+.modal-close{background:none;border:none;color:var(--text2);font-size:22px;cursor:pointer;padding:2px 7px;border-radius:4px;line-height:1;flex-shrink:0}
+.modal-close:hover{background:var(--bg3)}
+.detail-meta{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.detail-field{background:var(--bg3);border-radius:6px;padding:9px 12px}
+.detail-field label{font-size:10px;color:var(--text2);display:block;margin-bottom:3px;text-transform:uppercase;letter-spacing:.05em}
+.detail-field span{font-size:13px}
+.detail-field.full{grid-column:1/-1}
+.sec-title{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text2);margin-bottom:8px;margin-top:16px;display:flex;align-items:center;gap:8px}
+.detail-table-wrap{background:var(--bg3);border-radius:8px;overflow:auto;margin-bottom:4px;max-height:260px}
+.detail-table-wrap table{font-size:12px}
+.detail-table-wrap thead th{font-size:10px;background:var(--bg);position:sticky;top:0}
+.status-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.05em}
+.form-group.full{grid-column:1/-1}
+textarea.input{resize:vertical;min-height:55px}
+.upload-area{border:2px dashed var(--border);border-radius:8px;padding:24px;text-align:center;cursor:pointer;transition:all .15s}
+.upload-area:hover{border-color:var(--accent);background:rgba(79,142,247,.04)}
+.upload-area p{color:var(--text2);font-size:12px;margin-top:6px}
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.chart-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px}
+.chart-card h4{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text2);margin-bottom:12px}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.bar-label{font-size:11px;color:var(--text2);width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
+.bar-track{flex:1;height:7px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;background:var(--accent)}
+.bar-val{font-family:var(--mono);font-size:10px;color:var(--text2);width:28px;text-align:right}
+.progress-bar{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;border-radius:3px;background:var(--green)}
+.protocol-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px;cursor:pointer;transition:all .15s}
+.protocol-card:hover{border-color:var(--accent)}
+.protocol-card.active-proto{border-color:var(--green)}
+.proto-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.proto-num{font-family:var(--mono);font-size:15px;font-weight:600;color:var(--accent)}
+.proto-stats{display:flex;gap:16px;font-size:12px;color:var(--text2)}
+.proto-stat span{font-family:var(--mono);font-size:13px;font-weight:600}
+.proto-stat span.green{color:var(--green)}
+.proto-stat span.red{color:var(--red)}
+.proto-stat span.yellow{color:var(--yellow)}
+.sign-btn{padding:3px 8px;font-size:11px;border-radius:4px;border:none;cursor:pointer;font-family:var(--sans);font-weight:600;transition:all .15s}
+.sign-btn.signed{background:rgba(62,207,142,.15);color:var(--green)}
+.sign-btn.unsigned{background:rgba(79,142,247,.1);color:var(--text2)}
+.sign-btn:hover{opacity:.8}
+.sanctions-item{background:var(--bg3);border-radius:6px;padding:10px 12px;margin-bottom:6px;font-size:12px}
+.sanctions-sum{font-family:var(--mono);color:var(--red);font-weight:600}
+.empty{text-align:center;padding:50px;color:var(--text2)}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:14px}
+.tab{padding:8px 14px;font-size:13px;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;transition:all .15s;margin-bottom:-1px}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.env-hint{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-size:12px;font-family:var(--mono);color:var(--text2);margin-bottom:16px;line-height:1.7}
+</style>
+</head>
+<body x-data="appData()">
+<div class="layout" id="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h1>ОБХІДНІ<br>ЛИСТИ ПП</h1>
+      <p>Моніторинг доручень</p>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Огляд</div>
+      <div class="nav-item" :class="{active:page==='dashboard'}" @click="page='dashboard';loadStats()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Дашборд
+      </div>
+      <div class="nav-item" :class="{active:page==='protocols'}" @click="page='protocols';loadProtocols()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        Протоколи
+      </div>
+      <div class="nav-section">Робота</div>
+      <div class="nav-item" :class="{active:page==='list'}" @click="page='list';loadList()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Платники
+      </div>
+      <div class="nav-section">Налаштування</div>
+      <div class="nav-item" :class="{active:page==='import'}" @click="page='import'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Імпорт даних
+      </div>
+    </nav>
+  </aside>
+
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <template x-if="page==='dashboard'">
+      <div>
+        <div class="topbar">
+          <h2>Дашборд
+            <span x-show="dashDept" style="color:var(--accent);font-weight:400;font-size:13px" x-text="`/ ${dashDept}`"></span>
+          </h2>
+          <div class="topbar-right">
+            <select class="input btn-sm" x-model="dashDept" @change="loadStats()">
+              <option value="">Всі відділи</option>
+              <option>13-03</option><option>13-05</option><option>13-06</option><option>13-07</option><option>13-08</option>
+            </select>
+            <select class="input btn-sm" x-model="dashProto" @change="loadStats()">
+              <option value="">Всі протоколи</option>
+              <template x-for="p in protocols" :key="p.number">
+                <option :value="p.number" x-text="p.number"></option>
+              </template>
+            </select>
+            <button class="btn btn-ghost btn-sm" @click="loadStats()">↺</button>
+          </div>
+        </div>
+        <div class="content">
+          <template x-if="statsLoading"><div class="empty"><div class="spinner"></div></div></template>
+          <template x-if="!statsLoading && stats">
+            <div>
+              <!-- Картки верхнього рівня -->
+              <div class="cards-row">
+                <div class="card">
+                  <div class="card-label">Платників з даними</div>
+                  <div class="card-value accent" x-text="stats.total_with_data"></div>
+                  <div class="card-sub">знаменник без тих кого не знайшов скрапер</div>
+                </div>
+                <div class="card">
+                  <div class="card-label">Повністю підписано</div>
+                  <div class="card-value green" x-text="stats.fully_signed"></div>
+                  <div class="progress-bar"><div class="progress-fill" :style="`width:${stats.signed_pct}%`"></div></div>
+                  <div class="card-sub" x-text="`${stats.signed_pct}% виконано`"></div>
+                </div>
+                <div class="card" style="cursor:pointer" @click="goMetric('not_signed')">
+                  <div class="card-label">Не підписано ↗</div>
+                  <div class="card-value red" x-text="stats.not_fully_signed"></div>
+                  <div class="card-sub">мають хоч один непідписаний рядок</div>
+                </div>
+                <div class="card" style="cursor:pointer" @click="goMetric('active_obj')">
+                  <div class="card-label">Активні заперечення ↗</div>
+                  <div class="card-value yellow" x-text="stats.active_objections"></div>
+                  <div class="card-sub" x-show="stats.old_active_objections>0">
+                    <span style="color:var(--red)" x-text="`⚠ з них >1 року: ${stats.old_active_objections}`"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Тривожні метрики -->
+              <div class="cards-row" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+                <div class="card" style="border-color:rgba(245,197,24,.3);cursor:pointer" @click="goMetric('obj_cleared')">
+                  <div class="card-label">⏳ Знято запереч., не підписано ↗</div>
+                  <div class="card-value yellow" x-text="stats.obj_cleared_not_signed"></div>
+                  <div class="card-sub">заперечення знято — треба підписати</div>
+                </div>
+                <div class="card" style="border-color:rgba(224,82,82,.3);cursor:pointer" @click="goMetric('debt_no_obj')">
+                  <div class="card-label">🔴 Борг без заперечення ↗</div>
+                  <div class="card-value red" x-text="stats.debt_no_objection"></div>
+                  <div class="card-sub">є борг, але заперечення не проставлено</div>
+                </div>
+                <div class="card" style="border-color:rgba(224,82,82,.3);cursor:pointer" @click="goMetric('sanct_no_obj')">
+                  <div class="card-label">🔴 Санкції без заперечення ↗</div>
+                  <div class="card-value red" x-text="stats.sanctions_no_objection"></div>
+                  <div class="card-sub">є санкції, але заперечення немає</div>
+                </div>
+                <div class="card" style="border-color:rgba(167,139,250,.3);cursor:pointer" @click="goMetric('signed_debt')">
+                  <div class="card-label">⚡ Підписано, але є борг ↗</div>
+                  <div class="card-value" style="color:var(--purple)" x-text="stats.signed_with_debt"></div>
+                  <div class="card-sub">можливо борг виник після підпису</div>
+                </div>
+              </div>
+
+              <!-- По відділах -->
+              <div class="chart-card" style="margin-bottom:20px">
+                <h4>По відділах (платники з даними)</h4>
+                <table style="width:100%;font-size:12px;border-collapse:collapse">
+                  <thead>
+                    <tr style="color:var(--text2);font-size:10px;text-transform:uppercase;letter-spacing:.05em">
+                      <th style="text-align:left;padding:6px 8px">Відділ</th>
+                      <th style="text-align:right;padding:6px 8px">Всього</th>
+                      <th style="text-align:right;padding:6px 8px">Підписано</th>
+                      <th style="text-align:right;padding:6px 8px">Не підписано</th>
+                      <th style="text-align:right;padding:6px 8px">Заперечення</th>
+                      <th style="padding:6px 8px;min-width:120px">Прогрес</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="row in deptRows(stats.by_department)" :key="row.dept">
+                      <tr style="border-top:1px solid var(--border);cursor:pointer"
+                          :style="dashDept===row.dept?'background:rgba(79,142,247,.08)':''"
+                          @click="dashDept=(dashDept===row.dept?'':row.dept);loadStats()">
+                        <td style="padding:7px 8px;font-weight:600" :style="row.dept==='невизначено'?'color:var(--text2)':''" x-text="row.dept+(dashDept===row.dept?' ✓':'')"></td>
+                        <td style="text-align:right;padding:7px 8px;font-family:var(--mono)" x-text="row.total"></td>
+                        <td style="text-align:right;padding:7px 8px;font-family:var(--mono);color:var(--green)" x-text="row.signed"></td>
+                        <td style="text-align:right;padding:7px 8px;font-family:var(--mono)" :style="row.not_signed>0?'color:var(--red)':'color:var(--text2)'" x-text="row.not_signed"></td>
+                        <td style="text-align:right;padding:7px 8px;font-family:var(--mono)" :style="row.active_obj>0?'color:var(--yellow)':'color:var(--text2)'" x-text="row.active_obj"></td>
+                        <td style="padding:7px 8px">
+                          <div class="bar-track" style="height:6px">
+                            <div class="bar-fill" :style="`width:${row.total>0?Math.round(row.signed/row.total*100):0}%`"></div>
+                          </div>
+                          <span style="font-size:10px;color:var(--text2)" x-text="`${row.total>0?Math.round(row.signed/row.total*100):0}%`"></span>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+
+            </div>
+          </template>
+
+        </div>
+      </div>
+    </template>
+
+    <!-- LIST -->
+    <template x-if="page==='list'">
+      <div>
+        <div class="topbar">
+          <h2>Платники
+            <span x-show="filters.protocol" style="color:var(--text2);font-weight:400;font-size:13px" x-text="`/ ${filters.protocol}`"></span>
+            <span x-show="filters.metric" style="color:var(--yellow);font-weight:400;font-size:13px" x-text="` / ${metricLabel(filters.metric)}`"></span>
+            <button x-show="filters.metric" class="btn btn-ghost btn-sm" style="margin-left:8px" @click="filters.metric='';loadList()">× скинути</button>
+          </h2>
+          <div class="topbar-right"><span class="page-info" x-text="`${listTotal} записів`"></span></div>
+        </div>
+        <div class="content">
+          <div class="filters">
+            <input class="input input-search" placeholder="🔍  ІПН, підрозділ, інспектор..." x-model="filters.search" @input.debounce.400ms="filters.page=1;loadList()">
+            <select class="input" x-model="filters.status" @change="filters.page=1;loadList()">
+              <option value="">Всі статуси</option><option>нове</option><option>в роботі</option><option>готово</option><option>заблоковано</option>
+            </select>
+            <select class="input" x-model="filters.priority" @change="filters.page=1;loadList()">
+              <option value="0">Всі пріоритети</option><option value="1">🔴 Високий</option><option value="2">🟡 Середній</option><option value="3">🟢 Низький</option>
+            </select>
+            <select class="input" x-model="filters.department" @change="filters.page=1;loadList()">
+              <option value="">Всі відділи</option><option>13-03</option><option>13-05</option><option>13-06</option><option>13-07</option><option>13-08</option>
+            </select>
+            <select class="input" x-model="filters.protocol" @change="filters.page=1;loadList()">
+              <option value="">Всі протоколи</option>
+              <template x-for="p in protocols" :key="p.number"><option :value="p.number" x-text="p.number"></option></template>
+            </select>
+            <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text2);cursor:pointer">
+              <input type="checkbox" x-model="filters.has_objection" @change="filters.page=1;loadList()"> Із запереченнями
+            </label>
+            <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--yellow);cursor:pointer">
+              <input type="checkbox" x-model="filters.no_data" @change="filters.page=1;loadList()"> ⚠ Без даних скрапера
+            </label>
+          </div>
+          <div class="table-wrap">
+            <template x-if="listLoading"><div class="empty"><div class="spinner"></div></div></template>
+            <template x-if="!listLoading && listItems.length===0"><div class="empty"><p>Даних не знайдено.</p></div></template>
+            <template x-if="!listLoading && listItems.length>0">
+              <table>
+                <thead><tr><th>ІПН</th><th>ПІБ / Назва</th><th>Адреса</th><th>Відділ</th><th>ПП</th><th>ЄСВ</th><th>Запереч.</th><th>Борг заг.</th><th>Майнові</th><th>Борг ЄСВ</th><th>Ш/С ЄСВ</th><th>Санкції ПП</th><th>Протокол</th><th>Пріоритет</th><th>Статус</th></tr></thead>
+                <tbody>
+                  <template x-for="item in listItems" :key="item.inn">
+                    <tr @click="openDetail(item.inn)" :style="!item.has_data?'background:rgba(245,197,24,0.04);border-left:2px solid var(--yellow)':''">
+                      <td class="td-inn"><span x-text="item.inn"></span><span x-show="!item.has_data" title="Дані не знайдено скрапером" style="margin-left:4px;color:var(--yellow);font-size:10px">⚠</span></td>
+                      <td class="td-trunc" :title="item.full_name" x-text="item.full_name||'—'"></td>
+                      <td class="td-trunc" style="max-width:140px" :title="item.address" x-text="item.address||'—'"></td>
+                      <td @click.stop>
+                        <select class="input" style="padding:2px 6px;font-size:11px;width:80px;background:transparent;border-color:transparent" :style="item.department?'color:var(--purple);border-color:var(--border)':'color:var(--text2)'" x-model="item.department" @change="saveDept(item)">
+                          <option value="">—</option><option>13-03</option><option>13-05</option><option>13-06</option><option>13-07</option><option>13-08</option>
+                        </select>
+                      </td>
+                      <td><span :style="`color:${item.pp_signed===item.pp_count&&item.pp_count>0?'var(--green)':'var(--yellow)'}`" x-text="`${item.pp_signed}/${item.pp_count}`" title="ПП підписано"></span></td>
+                      <td><span :style="`color:${item.esv_signed===item.esv_count&&item.esv_count>0?'var(--green)':'var(--yellow)'}`" x-text="`${item.esv_signed}/${item.esv_count}`" title="ЄСВ підписано"></span></td>
+                      <td><template x-if="item.has_objection"><span class="badge badge-obj">⚠ є</span></template></td>
+                      <td><span class="debt-value" :class="item.debt>0?'debt-pos':'debt-zero'" x-text="item.debt>0?formatMoney(item.debt):'—'"></span></td>
+                      <td><span class="debt-value" :class="item.property_debt>0?'debt-pos':'debt-zero'" x-text="item.property_debt>0?formatMoney(item.property_debt):'—'"></span></td>
+                      <td><span class="debt-value" :class="item.esv_debt>0?'debt-pos':'debt-zero'" x-text="item.esv_debt>0?formatMoney(item.esv_debt):'—'"></span></td>
+                      <td><span class="debt-value" :class="item.esv_sanctions>0?'debt-pos':'debt-zero'" x-text="item.esv_sanctions>0?formatMoney(item.esv_sanctions):'—'"></span></td>
+                      <td><span x-show="item.sanctions_sum>0" class="debt-pos" style="font-family:var(--mono);font-size:12px" x-text="formatMoney(item.sanctions_sum)"></span><span x-show="item.sanctions_sum===0" style="color:var(--text2);font-size:12px">0</span><span x-show="item.sanctions_sum===null||item.sanctions_sum===undefined" style="color:var(--text2);font-size:11px">—</span></td>
+                      <td style="font-family:var(--mono);font-size:11px;color:var(--text2)" x-text="item.protocol||'—'"></td>
+                      <td><span class="badge" :class="priorityBadge(item.priority)" x-text="priorityLabel(item.priority)"></span></td>
+                      <td><span class="badge" :class="statusBadge(item.status)" x-text="item.status"></span></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </template>
+          </div>
+          <div class="pagination" x-show="listTotal>filters.per_page">
+            <button class="btn btn-ghost btn-sm" :disabled="filters.page<=1" @click="filters.page--;loadList()">← Попередня</button>
+            <span class="page-info" x-text="`${filters.page} / ${Math.ceil(listTotal/filters.per_page)}`"></span>
+            <button class="btn btn-ghost btn-sm" :disabled="filters.page>=Math.ceil(listTotal/filters.per_page)" @click="filters.page++;loadList()">Наступна →</button>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <!-- PROTOCOLS -->
+    <template x-if="page==='protocols'">
+      <div>
+        <div class="topbar"><h2>Протоколи</h2><button class="btn btn-primary btn-sm" @click="newProtoOpen=true">+ Новий протокол</button></div>
+        <div class="content">
+          <template x-for="p in protocols" :key="p.number">
+            <div class="protocol-card" :class="{'active-proto':p.is_active}" @click="page='list';filters.protocol=p.number;loadList()">
+              <div class="proto-header">
+                <div><span class="proto-num" x-text="p.number"></span><span style="margin-left:10px;font-size:12px;color:var(--text2)" x-text="p.date"></span><span x-show="p.is_active" class="badge badge-done" style="margin-left:8px">активний</span></div>
+                <div style="display:flex;gap:6px" @click.stop>
+                  <button class="btn btn-ghost btn-sm" @click="setActiveProto(p.number)">Активувати</button>
+                  <button class="btn btn-primary btn-sm" @click="page='list';filters.protocol=p.number;loadList()">Переглянути →</button>
+                </div>
+              </div>
+              <div class="proto-stats">
+                <div class="proto-stat">Всього: <span x-text="p.total"></span></div>
+                <div class="proto-stat">Готово: <span class="green" x-text="p.done"></span></div>
+                <div class="proto-stat">Заблоковано: <span class="red" x-text="p.blocked"></span></div>
+                <div class="proto-stat">В роботі: <span class="yellow" x-text="p.in_progress"></span></div>
+              </div>
+              <div class="progress-bar" style="margin-top:8px"><div class="progress-fill" :style="`width:${p.pct_done}%`"></div></div>
+              <div style="margin-top:6px;font-size:12px;color:var(--text2)" x-text="p.description"></div>
+            </div>
+          </template>
+          <template x-if="protocols.length===0"><div class="empty"><p>Протоколів ще немає.</p></div></template>
+        </div>
+      </div>
+    </template>
+
+    <!-- IMPORT -->
+          <template x-if="detailTab==='esv_sanctions'">
+        <div>
+          <template x-if="!sanctionsLoaded">
+            <div style="text-align:center;padding:30px">
+              <button class="btn btn-primary" @click="loadSanctions()">Завантажити санкції ЄСВ</button>
+            </div>
+          </template>
+          <template x-if="sanctionsLoaded && !esvSanctions?.error">
+            <div>
+              <div style="margin-bottom:12px;font-size:13px;display:flex;gap:20px">
+                <span>ІКП ЄСВ: <strong x-text="esvSanctions?.ikp_list?.length||0"></strong></span>
+                <span>Сума: <strong class="sanctions-sum" x-text="formatMoney(esvSanctions?.total_sum||0)+' грн'"></strong></span>
+              </div>
+              <div class="detail-table-wrap">
+                <table>
+                  <thead><tr><th>Дата</th><th>Код</th><th>Найменування</th><th style="text-align:right">Сума, грн</th></tr></thead>
+                  <tbody>
+                    <template x-for="(item,i) in (esvSanctions?.details||[])" :key="i">
+                      <tr>
+                        <td x-text="item.date||'—'" style="white-space:nowrap"></td>
+                        <td x-text="item.code||'—'" style="font-family:var(--mono);font-size:11px"></td>
+                        <td x-text="item.name||item.error||'—'"></td>
+                        <td style="text-align:right;font-family:var(--mono);font-size:12px" :class="item.amount>0?'debt-pos':'debt-zero'" x-text="item.amount>0?formatMoney(item.amount):'—'"></td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </template>
+        </div>
+      </template>
+<template x-if="page==='import'">
+      <div>
+        <div class="topbar"><h2>Імпорт даних</h2></div>
+        <div class="content" style="max-width:640px">
+          <div class="card" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;flex-direction:row">
+            <div><div class="card-label">Сесія taxblock</div><div style="font-size:12px;margin-top:3px"><span :style="sessionOk?'color:var(--green)':'color:var(--red)'" x-text="sessionOk?'✓ активна':'✗ немає сесії'"></span><span style="color:var(--text2);margin-left:8px" x-text="sessionUpdated?'оновлено: '+sessionUpdated:''"></span></div></div>
+            <button class="btn btn-ghost btn-sm" @click="refreshSession()">↺ Оновити сесію</button>
+          </div>
+          <div class="card" style="margin-bottom:14px">
+            <div class="card-label" style="margin-bottom:8px">Протокол для імпорту</div>
+            <select class="input" x-model="importProto" style="width:200px">
+              <option value="">Без протоколу</option>
+              <template x-for="p in protocols" :key="p.number"><option :value="p.number" x-text="p.number"></option></template>
+            </select>
+          </div>
+          <div class="card" style="margin-bottom:14px">
+            <div class="card-label" style="margin-bottom:8px">Режим завантаження</div>
+            <div style="display:flex;gap:12px">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px"><input type="radio" x-model="importMode" value="replace"> Замінити старі дані</label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px"><input type="radio" x-model="importMode" value="append"> Додати до існуючих</label>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:14px;border-color:rgba(79,142,247,.3)">
+            <div class="card-label" style="margin-bottom:6px;color:var(--accent)">Крок 1 — Перелік ІПН з протоколу</div>
+            <input type="file" accept=".xlsx" @change="uploadInnList($event)" style="display:none" id="file-inn">
+            <label for="file-inn" class="upload-area" style="padding:14px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:22px;height:22px;color:var(--accent)"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+              <p>Перелік ІПН (один стовпець)</p>
+            </label>
+            <p x-show="importStatus.inn" style="margin-top:6px;font-size:12px;color:var(--green)" x-text="importStatus.inn"></p>
+          </div>
+          <div class="card" style="margin-bottom:14px">
+            <div class="card-label" style="margin-bottom:6px">Крок 2 — Дані скрапера</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div>
+                <div style="font-size:11px;color:var(--text2);margin-bottom:6px">Файл ПП (tax_*.xlsx)</div>
+                <input type="file" accept=".xlsx" @change="uploadFile($event,'pp')" style="display:none" id="file-pp">
+                <label for="file-pp" class="upload-area" style="padding:16px">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:24px;height:24px;color:var(--accent)"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <p>tax_*.xlsx</p>
+                </label>
+                <p x-show="importStatus.pp" style="margin-top:6px;font-size:12px;color:var(--green)" x-text="importStatus.pp"></p>
+              </div>
+              <div>
+                <div style="font-size:11px;color:var(--text2);margin-bottom:6px">Файл ЄСВ (esv_*.xlsx)</div>
+                <input type="file" accept=".xlsx" @change="uploadFile($event,'esv')" style="display:none" id="file-esv">
+                <label for="file-esv" class="upload-area" style="padding:16px">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:24px;height:24px;color:var(--accent)"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <p>esv_*.xlsx</p>
+                </label>
+                <p x-show="importStatus.esv" style="margin-top:6px;font-size:12px;color:var(--green)" x-text="importStatus.esv"></p>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <button class="btn btn-danger btn-sm" @click="clearData()">🗑 Очистити дані (ПП/ЄСВ)</button>
+            <button class="btn btn-ghost btn-sm" @click="refreshDebt()" x-text="debtRefreshing?'⏳ Оновлення боргу...':'💰 Оновити борг з Oracle'"></button>
+            <button class="btn btn-ghost btn-sm" @click="refreshAllSanctions()" x-text="sanctionsRefreshing?'⏳ Оновлення санкцій...':'🔄 Оновити санкції по всіх'"></button>
+            <span x-show="sanctionsRefreshResult" style="font-size:12px;color:var(--green)" x-text="sanctionsRefreshResult"></span>
+          </div>
+        </div>
+      </div>
+    </template>
+
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" x-show="detailOpen" @click.self="detailOpen=false" style="display:none">
+  <div class="modal" @click.stop>
+    <div class="modal-header">
+      <div class="modal-title">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-family:var(--mono);color:var(--accent);font-size:15px" x-text="detail?.inn"></span>
+          <span class="badge badge-dept" x-show="detail?.status?.department" x-text="detail?.status?.department"></span>
+          <span x-show="detail?.status?.protocol_number" style="font-size:11px;color:var(--text2);font-family:var(--mono)" x-text="detail?.status?.protocol_number"></span>
+        </div>
+        <div style="font-size:13px;color:var(--text2);margin-top:2px" x-text="detail?.status?.full_name||''"></div>
+      </div>
+      <button class="modal-close" @click="detailOpen=false">×</button>
+    </div>
+    <div class="modal-body" x-show="detail">
+      <div class="detail-meta">
+        <div class="detail-field"><label>Борг загальний</label><span :class="detail?.debt>0?'debt-pos':''" x-text="detail?.debt>0?formatMoney(detail.debt)+' грн':'0 грн'"></span></div>
+        <div class="detail-field"><label>Майнові + МПЗ</label><span :class="detail?.property_debt>0?'debt-pos':''" x-text="detail?.property_debt>0?formatMoney(detail.property_debt)+' грн':'0 грн'"></span></div>
+        <div class="detail-field"><label>Борг ЄСВ</label><span :class="detail?.esv_debt>0?'debt-pos':''" x-text="detail?.esv_debt>0?formatMoney(detail.esv_debt)+' грн':'0 грн'"></span></div>
+        <div class="detail-field"><label>Ш/С по ЄСВ</label><span :class="detail?.esv_sanctions>0?'debt-pos':''" x-text="detail?.esv_sanctions>0?formatMoney(detail.esv_sanctions)+' грн':'0 грн'"></span></div>
+        <div class="detail-field"><label>Санкції</label>
+          <span x-show="!sanctionsLoaded" class="btn btn-ghost btn-sm" @click="loadSanctions()" style="cursor:pointer;font-size:11px">Завантажити</span>
+          <span x-show="sanctionsLoaded" :class="sanctions?.total_sum>0?'debt-pos':''" x-text="sanctions?.total_sum>0?formatMoney(sanctions.total_sum)+' грн':'немає'"></span>
+        </div>
+        <div class="detail-field"><label>Пріоритет</label><span class="badge" :class="priorityBadge(detail?.status?.priority||2)" x-text="priorityLabel(detail?.status?.priority||2)"></span></div>
+        <div class="detail-field"><label>Статус</label><span class="badge" :class="statusBadge(detail?.status?.status||'нове')" x-text="detail?.status?.status||'нове'"></span></div>
+        <div class="detail-field full"><label>Адреса</label><span x-text="detail?.status?.address||'—'"></span></div>
+      </div>
+      <div class="tabs">
+        <div class="tab" :class="{active:detailTab==='pp'}" @click="detailTab='pp'">Зняття з обліку ПП (<span x-text="detail?.pp_rows?.length"></span>)</div>
+        <div class="tab" :class="{active:detailTab==='esv'}" @click="detailTab='esv'">Зняття з обліку ЄСВ (<span x-text="detail?.esv_rows?.length"></span>)</div>
+        <div class="tab" :class="{active:detailTab==='sanctions'}" @click="detailTab='sanctions'">Санкції <span x-show="detail?.sanctions_updated" style="font-size:10px;color:var(--text2)" x-text="'('+(detail?.sanctions_updated||'')+')' "></span></div>
+        <div class="tab" :class="{active:detailTab==='edit'}" @click="detailTab='edit'">Управління</div>
+      </div>
+      <template x-if="detailTab==='pp'">
+        <div class="detail-table-wrap">
+          <table>
+            <thead><tr><th>Стан</th><th>№</th><th>Підрозділ</th><th>Дата підпис.</th><th>Інспектор</th><th>Заперечення</th><th>Дата надання</th><th>Дата зняття</th></tr></thead>
+            <tbody>
+              <template x-for="r in detail?.pp_rows" :key="r.id">
+                <tr>
+                  <td style="text-align:center;font-size:14px">
+                    <span x-show="r.sign_date && r.sign_date.trim()" title="Підписано" style="color:var(--green)">✓</span>
+                    <span x-show="hasObj(r.objection) && (!r.obj_date_to || !r.obj_date_to.trim())" title="Активне заперечення" style="color:var(--red)">⛔</span>
+                    <span x-show="hasObj(r.objection) && r.obj_date_to && r.obj_date_to.trim() && (!r.sign_date || !r.sign_date.trim())" title="Знято, очікує підпису" style="color:var(--yellow)">⏳</span>
+                    <span x-show="!r.sign_date && !hasObj(r.objection)" title="Не опрацьовано" style="color:var(--text2)">○</span>
+                  </td>
+                  <td x-text="r.num"></td>
+                  <td class="td-trunc" :title="r.subdivision" x-text="r.subdivision"></td>
+                  <td x-text="r.sign_date"></td>
+                  <td x-text="r.inspector_sign"></td>
+                  <td :style="hasObj(r.objection)?'color:var(--red)':''"><span x-text="hasObj(r.objection)?r.objection:'—'"></span></td>
+                  <td x-text="r.obj_date_from"></td>
+                  <td x-text="r.obj_date_to"></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </template>
+      <template x-if="detailTab==='esv'">
+        <div class="detail-table-wrap">
+          <table>
+            <thead><tr><th>Стан</th><th>№</th><th>Підрозділ</th><th>Дата підпис.</th><th>Інспектор</th><th>Заперечення</th><th>Дата надання</th><th>Дата зняття</th></tr></thead>
+            <tbody>
+              <template x-for="r in detail?.esv_rows" :key="r.id">
+                <tr>
+                  <td style="text-align:center;font-size:14px">
+                    <span x-show="r.sign_date && r.sign_date.trim()" title="Підписано" style="color:var(--green)">✓</span>
+                    <span x-show="hasObj(r.objection) && (!r.obj_date_to || !r.obj_date_to.trim())" title="Активне заперечення" style="color:var(--red)">⛔</span>
+                    <span x-show="hasObj(r.objection) && r.obj_date_to && r.obj_date_to.trim() && (!r.sign_date || !r.sign_date.trim())" title="Знято, очікує підпису" style="color:var(--yellow)">⏳</span>
+                    <span x-show="!r.sign_date && !hasObj(r.objection)" title="Не опрацьовано" style="color:var(--text2)">○</span>
+                  </td>
+                  <td x-text="r.num"></td>
+                  <td class="td-trunc" :title="r.subdivision" x-text="r.subdivision"></td>
+                  <td x-text="r.sign_date"></td>
+                  <td x-text="r.inspector_sign"></td>
+                  <td :style="hasObj(r.objection)?'color:var(--red)':''"><span x-text="hasObj(r.objection)?r.objection:'—'"></span></td>
+                  <td x-text="r.obj_date_from"></td>
+                  <td x-text="r.obj_date_to"></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </template>
+      <template x-if="detailTab==='sanctions'">
+        <div>
+          <template x-if="!sanctionsLoaded">
+            <div style="text-align:center;padding:30px">
+              <button class="btn btn-primary" @click="loadSanctions()">Завантажити санкції з API</button>
+            </div>
+          </template>
+          <template x-if="sanctionsLoaded && sanctions?.error">
+            <div style="color:var(--red);font-size:13px;padding:12px" x-text="'Помилка: '+sanctions.error"></div>
+          </template>
+          <template x-if="sanctionsLoaded && !sanctions?.error">
+            <div>
+              <div style="margin-bottom:12px;font-size:13px;display:flex;gap:20px">
+                <span>ІКП (kf≠15): <strong x-text="sanctions?.ikp_list?.length||0"></strong></span>
+                <span>Сума: <strong class="sanctions-sum" x-text="formatMoney(sanctions?.total_sum||0)+' грн'"></strong></span>
+              </div>
+              <div class="detail-table-wrap">
+                <table>
+                  <thead><tr><th>Дата</th><th>Код</th><th>Найменування</th><th style="text-align:right">Сума, грн</th></tr></thead>
+                  <tbody>
+                    <template x-for="(item,i) in (sanctions?.details||[])" :key="i">
+                      <tr>
+                        <td x-text="item.date||'—'" style="white-space:nowrap"></td>
+                        <td x-text="item.code||'—'" style="font-family:var(--mono);font-size:11px"></td>
+                        <td :title="item.descr" x-text="item.name||item.error||'—'"></td>
+                        <td style="text-align:right;font-family:var(--mono);font-size:12px" :class="item.amount>0?'debt-pos':'debt-zero'" x-text="item.amount>0?formatMoney(item.amount):'—'"></td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </template>
+        </div>
+      </template>
+      <template x-if="detailTab==='edit'">
+        <div class="status-form">
+          <div class="form-group"><label>ПІБ / Назва</label><input class="input" x-model="editForm.full_name" placeholder="ПІБ платника"></div>
+          <div class="form-group"><label>Відповідальний</label><input class="input" x-model="editForm.assigned" placeholder="Інспектор"></div>
+          <div class="form-group"><label>Протокол</label>
+            <select class="input" x-model="editForm.protocol_number">
+              <option value="">—</option>
+              <template x-for="p in protocols" :key="p.number"><option :value="p.number" x-text="p.number"></option></template>
+            </select>
+          </div>
+          <div class="form-group"><label>Пріоритет</label>
+            <select class="input" x-model.number="editForm.priority">
+              <option value="1">🔴 Високий</option><option value="2">🟡 Середній</option><option value="3">🟢 Низький</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Статус</label>
+            <select class="input" x-model="editForm.status">
+              <option>нове</option><option>в роботі</option><option>готово</option><option>заблоковано</option>
+            </select>
+          </div>
+          <div class="form-group full"><label>Нотатки</label><textarea class="input" x-model="editForm.note" placeholder="Коментар..."></textarea></div>
+          <div class="form-group full" style="flex-direction:row;justify-content:flex-end;gap:8px">
+            <button class="btn btn-ghost" @click="detailOpen=false">Скасувати</button>
+            <button class="btn btn-primary" @click="saveStatus()">💾 Зберегти</button>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+</div>
+
+<!-- NEW PROTOCOL MODAL -->
+<div class="modal-overlay" x-show="newProtoOpen" style="display:none" @click.self="newProtoOpen=false">
+  <div class="modal" style="width:440px" @click.stop>
+    <div class="modal-header"><h3>Новий протокол</h3><button class="modal-close" @click="newProtoOpen=false">×</button></div>
+    <div class="modal-body">
+      <div class="status-form" style="grid-template-columns:1fr">
+        <div class="form-group"><label>Номер протоколу</label><input class="input" x-model="newProto.number" placeholder="напр. 14-пк"></div>
+        <div class="form-group"><label>Дата</label><input class="input" type="date" x-model="newProto.date"></div>
+        <div class="form-group"><label>Опис</label><input class="input" x-model="newProto.description" placeholder="Засідання робочої групи..."></div>
+        <div class="form-group" style="flex-direction:row;justify-content:flex-end;gap:8px">
+          <button class="btn btn-ghost" @click="newProtoOpen=false">Скасувати</button>
+          <button class="btn btn-primary" @click="createProtocol()">Створити</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+function appData() {
+  return {
+    page: 'dashboard',
+    stats: null, statsLoading: false, dashProto: '', dashDept: '',
+    protocols: [],
+    listItems: [], listTotal: 0, listLoading: false,
+    filters: { search:'', status:'', priority:0, department:'', protocol:'', has_objection:false, no_data:false, metric:'', page:1, per_page:50 },
+    detailOpen: false, detail: null, detailTab: 'pp',
+    esvSanctions: null,
+    editForm: {}, sanctions: null, sanctionsLoaded: false,
+    newProtoOpen: false, newProto: { number:'', date:'', description:'' },
+    importProto: '', importMode: 'replace', importStatus: { pp:'', esv:'', inn:'' },
+    sessionOk: false, sessionUpdated: '',
+    sanctionsRefreshing: false, sanctionsRefreshResult: '',
+    debtRefreshing: false,
+
+    async init() {
+      await Promise.all([this.loadStats(), this.loadProtocols(), this.loadSessionStatus()]);
+    },
+
+    async loadStats() {
+      this.statsLoading = true;
+      try {
+        const r = await fetch(`/api/stats?protocol=${this.dashProto}&department=${this.dashDept}`);
+        this.stats = await r.json();
+      } finally { this.statsLoading = false; }
+    },
+
+    async loadProtocols() {
+      const r = await fetch('/api/protocols');
+      this.protocols = await r.json();
+    },
+
+    async loadList() {
+      this.listLoading = true;
+      const f = this.filters;
+      const q = new URLSearchParams({ search:f.search, status:f.status, priority:f.priority,
+        department:f.department, protocol:f.protocol, has_objection:f.has_objection,
+        no_data:f.no_data, metric:f.metric||'', page:f.page, per_page:f.per_page });
+      try {
+        const r = await fetch(`/api/taxpayers?${q}`);
+        const d = await r.json();
+        this.listItems = d.items; this.listTotal = d.total;
+      } finally { this.listLoading = false; }
+    },
+
+    async openDetail(inn) {
+      this.detailOpen = true; this.detail = null;
+      this.detailTab = 'pp'; this.sanctions = null; this.esvSanctions = null; this.sanctionsLoaded = false;
+      const r = await fetch(`/api/taxpayers/${inn}`);
+      this.detail = await r.json();
+      const st = this.detail.status || {};
+      this.editForm = { full_name:st.full_name||'', assigned:st.assigned||'',
+        priority:st.priority||2, status:st.status||'нове',
+        note:st.note||'', protocol_number:st.protocol_number||'' };
+    },
+
+    async loadSanctions() {
+      this.sanctionsLoaded = false;
+      const r = await fetch(`/api/taxpayers/${this.detail.inn}?with_sanctions=true`);
+      const d = await r.json();
+      this.sanctions = d.sanctions;
+      this.sanctionsLoaded = true;
+      this.detailTab = 'sanctions';
+      if (d.sanctions?.updated_at) this.detail.sanctions_updated = d.sanctions.updated_at;
+      if (this.page==='list') {
+        const item = this.listItems.find(i => i.inn===this.detail.inn);
+        if (item) item.sanctions_sum = d.sanctions?.total_sum||0;
+      }
+    },
+
+    async saveStatus() {
+      await fetch(`/api/taxpayers/${this.detail.inn}/status`, {
+        method:'PATCH', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(this.editForm),
+      });
+      this.detailOpen = false;
+      if (this.page==='list') this.loadList();
+      if (this.page==='dashboard') this.loadStats();
+    },
+
+    async saveDept(item) {
+      await fetch(`/api/taxpayers/${item.inn}/status`, {
+        method:'PATCH', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ department: item.department }),
+      });
+    },
+
+    async createProtocol() {
+      await fetch('/api/protocols', { method:'POST',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify(this.newProto) });
+      this.newProtoOpen = false; this.newProto = { number:'', date:'', description:'' };
+      await this.loadProtocols();
+    },
+
+    async setActiveProto(number) {
+      await fetch(`/api/protocols/${number}/activate`, { method:'PATCH' });
+      await this.loadProtocols();
+    },
+
+    async loadSessionStatus() {
+      try {
+        const r = await fetch('/api/import/session-status');
+        const d = await r.json();
+        this.sessionOk = d.ok; this.sessionUpdated = d.updated||'';
+      } catch(e) {}
+    },
+
+    async refreshSession() {
+      this.sessionUpdated = 'оновлення...';
+      const r = await fetch('/api/import/session-refresh', { method:'POST' });
+      const d = await r.json();
+      this.sessionOk = d.ok;
+      await this.loadSessionStatus();
+    },
+
+    async uploadInnList(event) {
+      const file = event.target.files[0]; if (!file) return;
+      this.importStatus.inn = 'Завантажую...';
+      const form = new FormData(); form.append('file', file);
+      const url = `/api/import/inn-list${this.importProto?'?protocol='+this.importProto:''}`;
+      try {
+        const r = await fetch(url, { method:'POST', body:form });
+        const d = await r.json();
+        this.importStatus.inn = `✓ Додано ${d.added}, оновлено ${d.existed}, всього ${d.total}`;
+        await Promise.all([this.loadStats(), this.loadProtocols()]);
+      } catch(e) { this.importStatus.inn = 'Помилка: '+e.message; }
+    },
+
+    async uploadFile(event, type) {
+      const file = event.target.files[0]; if (!file) return;
+      this.importStatus[type] = 'Завантажую...';
+      const form = new FormData(); form.append('file', file);
+      const params = new URLSearchParams();
+      if (this.importProto) params.set('protocol', this.importProto);
+      params.set('mode', this.importMode);
+      try {
+        const r = await fetch(`/api/import/${type}?${params}`, { method:'POST', body:form });
+        const d = await r.json();
+        this.importStatus[type] = `✓ Імпортовано ${d.imported} рядків`;
+        await Promise.all([this.loadStats(), this.loadProtocols()]);
+      } catch(e) { this.importStatus[type] = 'Помилка: '+e.message; }
+    },
+
+    async refreshDebt() {
+      if (this.debtRefreshing) return;
+      this.debtRefreshing = true;
+      try {
+        const r = await fetch('/api/import/debt-refresh', { method:'POST' });
+        const d = await r.json();
+        this.sanctionsRefreshResult = `✓ Борг оновлено для ${d.updated} платників`;
+      } catch(e) {
+        this.sanctionsRefreshResult = 'Помилка: ' + e.message;
+      } finally {
+        this.debtRefreshing = false;
+      }
+    },
+
+    async refreshAllSanctions() {
+      if (this.sanctionsRefreshing) return;
+      this.sanctionsRefreshing = true;
+      this.sanctionsRefreshResult = '';
+      try {
+        const proto = this.importProto ? '?protocol='+this.importProto : '';
+        const r = await fetch(`/api/import/sanctions-refresh-all${proto}`, { method:'POST' });
+        const d = await r.json();
+        this.sanctionsRefreshResult = `✓ Оновлено ${d.updated} з ${d.total}, помилок: ${d.errors}`;
+      } catch(e) {
+        this.sanctionsRefreshResult = 'Помилка: ' + e.message;
+      } finally {
+        this.sanctionsRefreshing = false;
+      }
+    },
+
+    async clearData() {
+      if (!confirm('Видалити всі рядки ПП/ЄСВ?')) return;
+      await fetch('/api/import/clear', { method:'DELETE' });
+      this.importStatus = { pp:'Очищено', esv:'Очищено', inn:'' };
+      await this.loadStats();
+    },
+
+    // Helpers
+    formatMoney(v) { return Number(v).toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2}); },
+    priorityLabel(p) { return {1:'Високий',2:'Середній',3:'Низький'}[p]||''; },
+    priorityBadge(p) { return {1:'badge-high',2:'badge-mid',3:'badge-low'}[p]||'badge-mid'; },
+    statusBadge(s) { return {'нове':'badge-new','в роботі':'badge-work','готово':'badge-done','заблоковано':'badge-block'}[s]||'badge-new'; },
+    hasObj(v) { return v && v.trim && v.trim() && v.trim()!=='\xa0'; },
+    shortSubdiv(s) { return s?s.replace(/[Вв]ідділ \(сектор, спеціаліст\) /,''):'—'; },
+    barPct(val, arr) { const max=Math.max(...arr.map(r=>r.count)); return max?Math.round(val/max*100):0; },
+    metricLabel(m) {
+      return {'not_signed':'Не підписані','obj_cleared':'Знято запереч., не підписані',
+        'active_obj':'Активні заперечення','old_obj':'Заперечення >1 року',
+        'debt_no_obj':'Борг без заперечення','sanct_no_obj':'Санкції ПП без заперечення',
+        'signed_debt':'Підписані з боргом','esv_debt_no_obj':'Борг ЄСВ без заперечення',
+        'esv_sanct_no_obj':'Санкції ЄСВ без заперечення'}[m] || m;
+    },
+
+    goMetric(metric, protocol) {
+      this.page = 'list';
+      this.filters.metric     = metric;
+      this.filters.protocol   = protocol || this.dashProto || '';
+      this.filters.department = this.dashDept || '';
+      this.filters.page       = 1;
+      this.filters.search = '';
+      this.filters.status = '';
+      this.filters.priority = 0;
+      this.filters.has_objection = false;
+      this.filters.no_data = false;
+      this.loadList();
+    },
+
+    deptRows(obj) {
+      if (!obj) return [];
+      return Object.entries(obj).map(([dept, d]) => ({ dept, ...d }));
+    },
+    };
+}
+</script>
+<script src="/static/alpine.min.js" defer></script>
+</body>
+</html>
